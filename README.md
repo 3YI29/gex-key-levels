@@ -1,0 +1,71 @@
+# GEX 关键位看板 / GEX Key Levels
+
+中文 · [English](#english)
+
+基于 Yahoo Finance 和本地 Black-Scholes 计算的桌面看板。查看期权未平仓量对应的正负 Gamma 集中位、Gamma Flip 和邻近行权价。支持六种语言、浅色与深色主题、CNN 情绪指标和 2800 像素宽 PNG 导出。
+
+## 三步启动
+
+需要 Python 3.11 或以上版本及 Tcl/Tk。Windows 用户解压后双击 `start.bat` 即可自动完成三步。
+
+1. 创建虚拟环境。运行 `python -m venv .venv`。
+2. 激活并安装依赖。在 Windows 命令提示符运行 `.venv\Scripts\activate.bat`，在 macOS 或 Linux 运行 `source .venv/bin/activate`，再运行 `python -m pip install -r requirements.txt`。
+3. 运行 `python -m gex`。使用 `python -m gex --provider demo` 可离线查看带标记的模拟行情。加 `--no-cnn` 可关闭情绪请求。
+
+## 看板图解
+
+| 标记 | 含义 |
+| --- | --- |
+| 蓝色虚线 | 当前现价或已标注的盘外估算价 |
+| 琥珀色点线 | 最近的负转正 Gamma Flip 估算 |
+| 绿柱 / 红柱 | 该行权价的正 / 负净 Gamma 敞口估算 |
+| 左图 / 右图 | 0DTE 或最近可用到期日 / 已加载到期日汇总 |
+
+默认标的为 SPY、QQQ、SPX、NDX、SMH、MU、NVDA。输入代码后按回车或点击「+ 添加」。点击卡片的「×」移除标的，至少保留一只。配置保存在 `~/.gex_key_levels/config.json`。顶部「导出图片」保存当前主题、选中标的两张图和看板摘要。
+
+## 数据口径
+
+Yahoo Finance 的期权链提供隐含波动率和未平仓量。缺少 Gamma 时，程序用 Black-Scholes 模型估算。每个行权价的净敞口按看涨减看跌、合约乘数和标的价格平方计算，单位为标的变动 1% 对应的百万美元。右图加载范围受配置和服务可用性影响。
+
+SPX 与 NDX 盘外分别参考 ES=F 与 NQ=F。以最近现货收盘为锚，乘以同一期货合约的最新价与对应收盘时参考价之比。Yahoo 期货可能延时。期货报价或收盘锚不可用时显示可核实的现货收盘价或数据状态。Yahoo 未提供可用指数期权链时，指数卡片只显示价格，GEX 留空。Yahoo 限流或单只标的无期权数据时，应用显示提示并保留已取得的行情。CNN 情绪值为独立数据。
+
+## 许可与免责声明
+
+采用 [MIT License](LICENSE)。项目用于教育和研究，行情可能延迟、缺失或失准。GEX 是基于未平仓量的估算，无法证明交易商实际持仓或预测价格，也不构成投资建议。使用外部数据时须遵守相应服务条款。
+
+## English
+
+A desktop dashboard for estimated options gamma exposure, nearby strike levels, and Gamma Flip, using Yahoo Finance and a local Black–Scholes calculation. Includes six interface languages, light and dark themes, the CNN sentiment gauge, and a 2,800 px PNG export.
+
+### Quick start in three steps
+
+Python 3.11 or later with Tcl/Tk is required. On Windows, double-click `start.bat` after extracting the project to run all three steps automatically.
+
+1. Create a virtual environment with `python -m venv .venv`.
+2. Activate it with `.venv\Scripts\activate.bat` in Windows Command Prompt or `source .venv/bin/activate` on macOS or Linux. Run `python -m pip install -r requirements.txt`.
+3. Start the dashboard with `python -m gex`. Use `python -m gex --provider demo --no-cnn` for labeled synthetic data without network access.
+
+### Dashboard guide
+
+| Visual | Meaning |
+| --- | --- |
+| Blue dashed line | Reference price, including the labeled off-hours estimate |
+| Amber dotted line | Nearest estimated negative-to-positive Gamma Flip |
+| Green / red bars | Positive / negative net gamma estimate per strike |
+| Left / right panel | 0DTE or nearest available expiry / aggregate of loaded expiries |
+
+The default watchlist is SPY, QQQ, SPX, NDX, SMH, MU, and NVDA. Type a ticker and press Enter or select **+ Add**. Select **×** to remove a ticker while keeping at least one. Preferences live in `~/.gex_key_levels/config.json`. **Export PNG** saves the selected symbol, current theme, charts, and dashboard context.
+
+### Data and methodology
+
+Yahoo Finance supplies implied volatility and open interest where available. Black–Scholes estimates missing gamma locally. Net exposure at each strike is signed call minus put gamma exposure, scaled by the contract multiplier and squared underlying price. The display uses millions of USD per 1% underlying move. The right panel reflects the expiries actually loaded.
+
+Off hours, SPX and NDX can be estimated from ES=F and NQ=F. The last cash close is multiplied by the futures price relative to its reference at that cash close, using the same contract for both futures prices. Yahoo futures quotes may be delayed. Missing futures inputs fall back to a verified cash close where available. If Yahoo provides no usable index option chain, the index remains available as a price-only card and its GEX charts stay empty. Rate limits or missing symbols are reported in the interface. The CNN sentiment feed refreshes independently.
+
+### License and disclaimer
+
+Released under the [MIT License](LICENSE). For education and research. Quotes can be delayed, incomplete or inaccurate. Estimated gamma exposure based on open interest does not identify actual dealer positions or predict prices. Nothing here is investment advice. External data is subject to its provider’s terms.
+
+### Tests
+
+`python -m unittest discover -s tests -v`

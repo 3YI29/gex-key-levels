@@ -1,0 +1,6 @@
+exchange-calendars==4.13.4
+matplotlib==3.11.2
+Pillow==13.0.0
+requests==2.34.2
+tzdata==2026.6
+yfinance==1.8.0

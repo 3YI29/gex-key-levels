@@ -1,0 +1,40 @@
+{
+  "provider": "yahoo",
+  "language": "auto",
+  "theme": "light",
+  "watchlist": [
+    "SPY",
+    "QQQ",
+    "SPX",
+    "NDX",
+    "SMH",
+    "MU",
+    "NVDA"
+  ],
+  "selected_symbol": "SPY",
+  "copy_template": "overview",
+  "display_timezone": "Asia/Shanghai",
+  "refresh_seconds": 300,
+  "auto_refresh": true,
+  "data_dir": "data",
+  "analysis": {
+    "view_pct": 6,
+    "near_pct": 8,
+    "risk_free_rate": 0.04,
+    "dividend_yield": 0.0
+  },
+  "yahoo": {
+    "allow_network": true,
+    "max_expirations": 8,
+    "request_interval_seconds": 1.25,
+    "cache_seconds": 90
+  },
+  "sentiment": {
+    "enabled": true,
+    "url": "https://production.dataviz.cnn.io/index/fearandgreed/graphdata",
+    "referer": "https://www.cnn.com/",
+    "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    "timeout_seconds": 5,
+    "refresh_minutes": 12
+  }
+}
