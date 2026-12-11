@@ -188,7 +188,8 @@ class UpdateTests(TestCase):
                 incoming = root / relative
                 executable = incoming / "Contents" / "MacOS" / "GEX"
                 executable.parent.mkdir(parents=True)
-                shutil.copy2("/usr/bin/true", executable)
+                shutil.copyfile("/usr/bin/true", executable)
+                executable.chmod(0o755)
                 (incoming / "Contents" / "Info.plist").write_bytes(plistlib.dumps({
                     "CFBundleIdentifier": up.BUNDLE_ID, "CFBundleExecutable": executable.name,
                     "CFBundlePackageType": "APPL", "CFBundleVersion": "1",
