@@ -14,7 +14,7 @@ from unittest.mock import Mock, patch
 from urllib.error import URLError
 from zipfile import ZipFile, ZipInfo
 
-from gex import updater as up
+from gex import __version__, updater as up
 from gex.config import Settings
 from gex.ui import Viewer
 
@@ -30,8 +30,8 @@ SOURCE = {
 }
 
 
-def asset(name, contents=b"zip"):
-    return {"name": name, "browser_download_url": f"{up.REPO}/releases/download/{TAG}/{name}",
+def asset(name, contents=b"zip", tag=TAG):
+    return {"name": name, "browser_download_url": f"{up.REPO}/releases/download/{tag}/{name}",
             "digest": f"sha256:{sha256(contents).hexdigest()}", "size": len(contents)}
 
 
@@ -239,23 +239,24 @@ class UpdateTests(TestCase):
         except tk.TclError as error:
             self.skipTest(str(error))
         window.geometry("+12000+12000")
-        item = asset("gex-key-levels-v1.2.0.zip")
-        release = up.parse_release({"tag_name": TAG, "assets": [item], "body": "A release summary"},
-                                   "1.1.1", "Windows")
+        future = f"v{up.version_key(__version__)[0] + 1}.0.0"
+        item = asset(f"gex-key-levels-{future}.zip", tag=future)
+        release = up.parse_release({"tag_name": future, "assets": [item], "body": "A release summary"},
+                                   __version__, "Windows")
         with TemporaryDirectory() as temp, patch.object(Viewer, "request"), patch.object(Viewer, "tick"):
             settings = Settings(Path(temp) / "test-config.json")
             settings.values["language"] = "en"
             viewer = Viewer(window, settings, provider="demo", disable_cnn=True)
             try:
                 panel = viewer.updates
-                self.assertIn("v1.1.1", window.title())
+                self.assertIn(f"v{__version__}", window.title())
                 with patch("gex.update_view.check_latest", return_value=(True, release)):
                     panel.button.invoke()
                     received = panel.events.get(timeout=3)
                     panel.events.put(received)
                     panel.tick()
                 self.assertTrue(panel.dialog.winfo_exists())
-                self.assertIn("v1.2.0", panel.button.cget("text"))
+                self.assertIn(future, panel.button.cget("text"))
                 with patch("gex.update_view.install_release",
                            return_value=up.InstallResult("installed", Path(temp))):
                     panel.begin_install()
