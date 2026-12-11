@@ -180,5 +180,21 @@
   "crowd.copy_pc": "近端持仓 Put/Call {value}",
   "crowd.copy_cot": "CFTC {future} 杠杆基金净头寸分位 {value}（{date}）",
   "crowd.pending_all": "待汇总",
-  "crowd.cot_not_applicable": "不适用（仅指数 ES/NQ）"
+  "crowd.cot_not_applicable": "不适用（仅指数 ES/NQ）",
+  "update.check": "检查更新",
+  "update.checking": "正在检查…",
+  "update.available": "发现新版本 {version}",
+  "update.restart_button": "请重启",
+  "update.installing": "正在下载并更新…",
+  "update.no_notes": "暂无更新说明。",
+  "update.visit_for_package": "没有可验证的匹配安装包，请打开发布页。",
+  "update.install": "立即下载并更新",
+  "update.release": "打开 Release 页面",
+  "update.skip": "跳过此版本",
+  "update.current": "已经是最新版本。",
+  "update.unavailable": "暂时无法检查更新。",
+  "update.installed": "更新已安装，上一版已备份。请关闭并重新启动看板。",
+  "update.manual": "下载已验证。当前安装目录无法自动替换，请从打开的目录手动安装。",
+  "update.failed": "下载或校验未完成，可从发布页重新下载。",
+  "update.rollback": "更新未完成，备份保留在 {folder}。"
 }

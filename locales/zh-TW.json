@@ -180,5 +180,21 @@
   "crowd.copy_pc": "近端未平倉 Put/Call {value}",
   "crowd.copy_cot": "CFTC {future} 槓桿基金淨部位百分位 {value}（{date}）",
   "crowd.pending_all": "待彙總",
-  "crowd.cot_not_applicable": "不適用（僅指數 ES/NQ）"
+  "crowd.cot_not_applicable": "不適用（僅指數 ES/NQ）",
+  "update.check": "檢查更新",
+  "update.checking": "正在檢查…",
+  "update.available": "發現新版本 {version}",
+  "update.restart_button": "請重新啟動",
+  "update.installing": "正在下載並更新…",
+  "update.no_notes": "暫無更新說明。",
+  "update.visit_for_package": "沒有可驗證的相符安裝套件，請開啟發行頁面。",
+  "update.install": "立即下載並更新",
+  "update.release": "開啟 Release 頁面",
+  "update.skip": "略過此版本",
+  "update.current": "已經是最新版本。",
+  "update.unavailable": "暫時無法檢查更新。",
+  "update.installed": "已安裝更新並備份上一版。請關閉並重新啟動看板。",
+  "update.manual": "下載已驗證。無法自動替換目前的安裝目錄，請從開啟的目錄手動安裝。",
+  "update.failed": "下載或驗證未完成，可以從發行頁面重新下載。",
+  "update.rollback": "更新未完成，備份保留在 {folder}。"
 }

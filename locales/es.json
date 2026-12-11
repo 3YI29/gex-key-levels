@@ -180,5 +180,21 @@
   "crowd.copy_pc": "Put/Call OI cercano {value}",
   "crowd.copy_cot": "CFTC {future} percentil neto de fondos {value} ({date})",
   "crowd.pending_all": "Pendiente",
-  "crowd.cot_not_applicable": "No aplica (solo ES/NQ)"
+  "crowd.cot_not_applicable": "No aplica (solo ES/NQ)",
+  "update.check": "Buscar actualizaciones",
+  "update.checking": "Buscando…",
+  "update.available": "Nueva versión {version}",
+  "update.restart_button": "Reinicio necesario",
+  "update.installing": "Descargando y actualizando…",
+  "update.no_notes": "No hay notas de la versión.",
+  "update.visit_for_package": "No hay un paquete verificable para esta instalación. Abre la página de la versión.",
+  "update.install": "Descargar y actualizar",
+  "update.release": "Abrir la página de la versión",
+  "update.skip": "Omitir esta versión",
+  "update.current": "Ya tienes la última versión.",
+  "update.unavailable": "No se pudieron buscar actualizaciones.",
+  "update.installed": "Actualización instalada y copia de la versión anterior guardada. Cierra y vuelve a abrir el panel.",
+  "update.manual": "La descarga se verificó. Instala el paquete manualmente desde la carpeta abierta.",
+  "update.failed": "Falló la descarga o la verificación. Puedes reintentar desde la página de la versión.",
+  "update.rollback": "La actualización no se completó. La copia de seguridad está en {folder}."
 }

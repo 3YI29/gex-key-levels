@@ -6,6 +6,7 @@ from functools import lru_cache
 from pathlib import Path
 from shutil import copyfile
 from tempfile import TemporaryDirectory
+from threading import Lock
 from time import monotonic, sleep
 import os
 
@@ -50,6 +51,7 @@ class YahooProvider(OptionChainProvider):
         self.cache = {}
         self.last_request = None
         self.rate_limited_until = 0.0
+        self._request_lock = Lock()
         self.marks = IndexMarks(market_session, cache_dir or Path.home() / ".gex_key_levels" / "data")
 
     def _repair_certificate(self, function, error):
@@ -75,29 +77,38 @@ class YahooProvider(OptionChainProvider):
         self._certificate_repaired = True
         return True
 
-    def _request(self, function, *args, **kwargs):
-        if monotonic() < self.rate_limited_until:
-            raise ProviderUnavailable("error.yahoo_rate")
+    def clear_rate_limit(self):
+        with self._request_lock:
+            self.rate_limited_until = 0.0
+
+    def _paced_call(self, function, *args, **kwargs):
         if self.last_request is not None:
             remaining = self.options["request_interval_seconds"] - (monotonic() - self.last_request)
             if remaining > 0:
                 sleep(remaining)
         self.last_request = monotonic()
-        try:
+        return function(*args, **kwargs)
+
+    def _request(self, function, *args, **kwargs):
+        with self._request_lock:
+            if monotonic() < self.rate_limited_until:
+                raise ProviderUnavailable("error.yahoo_rate")
             try:
-                return function(*args, **kwargs)
+                try:
+                    return self._paced_call(function, *args, **kwargs)
+                except Exception as error:
+                    if not self._repair_certificate(function, error):
+                        raise
+                    return self._paced_call(function, *args, **kwargs)
             except Exception as error:
-                if not self._repair_certificate(function, error):
-                    raise
-                return function(*args, **kwargs)
-        except Exception as error:
-            message = str(error).lower()
-            if "429" in message or "rate limit" in message:
-                self.rate_limited_until = monotonic() + 300
-                raise ProviderUnavailable("error.yahoo_rate") from error
-            if "not found" in message or "404" in message:
-                raise ProviderError("error.yahoo_chain") from error
-            raise ProviderError("error.yahoo_unavailable") from error
+                message = str(error).lower()
+                response = getattr(error, "response", None)
+                if getattr(response, "status_code", None) == 429 or "429" in message or "rate limit" in message:
+                    self.rate_limited_until = monotonic() + 60
+                    raise ProviderUnavailable("error.yahoo_rate") from error
+                if "not found" in message or "404" in message:
+                    raise ProviderError("error.yahoo_chain") from error
+                raise ProviderError("error.yahoo_unavailable") from error
 
     def _quote(self, ticker, first, now):
         raw = first.underlying or {}

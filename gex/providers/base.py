@@ -22,3 +22,6 @@ class OptionChainProvider(ABC):
 
     def close(self):
         """Release resources owned by the provider."""
+
+    def clear_rate_limit(self):
+        """Clear any local cooldown in response to an explicit user refresh."""

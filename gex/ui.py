@@ -10,13 +10,14 @@ import math
 import os
 import tkinter as tk
 
-from . import presentation as board
+from . import __version__, presentation as board
 from .config import normalize_symbol
 from .crowding_view import CrowdingPanel
 from .export import save_board
 from .i18n import LOCALES, Translator, error_message
 from .providers import PROVIDER_LABELS
 from .sentiment import INDICATORS, SentimentFeed
+from .update_view import UpdatePanel
 from .worker import QuoteWorker
 
 
@@ -111,13 +112,14 @@ class Viewer:
         self.sentiment_popup = None
         self.sentiment_body = None
         self.crowding = CrowdingPanel(self)
+        self.updates = UpdatePanel(self)
         options = self.config["sentiment"]
         self.sentiment_feed = SentimentFeed(options, settings.data_dir / "cnn-cache.json") if options["enabled"] and not disable_cnn else None
         if not self.sentiment_feed:
             self.sentiment_state = "cnn.disabled"
         self.worker = QuoteWorker()
 
-        window.title(self.t("app.title"))
+        window.title(f"{self.t('app.title')} v{__version__}")
         window.configure(bg=self.colors.ground)
         width = min(1480, window.winfo_screenwidth() - 44)
         height = min(880, window.winfo_screenheight() - 76)
@@ -132,6 +134,8 @@ class Viewer:
         if self.sentiment_feed:
             self.sentiment_feed.thread.start()
         self.tick()
+        if self.provider != "demo":
+            window.after_idle(self.updates.start_check)
         self.auto_job = window.after(int(self.config["refresh_seconds"] * 1000), self.auto_poll)
 
     def label(self, parent, text="", size=10, fg=None, bg=None, bold=False, **options):
@@ -177,6 +181,7 @@ class Viewer:
         self.button(top, self.t("theme." + self.colors.other().name), self.toggle_theme).pack(side="right", padx=7)
         self.export_button = self.button(top, self.t("ui.export"), self.export_board)
         self.export_button.pack(side="right", padx=(0, 4))
+        self.updates.build(top)
         self.refresh_button = self.button(commands, self.t("ui.refresh"), self.refresh, True)
         self.refresh_button.pack(side="right")
         self.copy_button = self.button(commands, self.t("ui.copy"), self.copy_report)
@@ -585,7 +590,7 @@ class Viewer:
             return
         self.t = Translator(language)
         self.font = screen_font(self.window, language)
-        self.window.title(self.t("app.title"))
+        self.window.title(f"{self.t('app.title')} v{__version__}")
         self.rebuild_appearance()
 
     def toggle_theme(self):
@@ -616,6 +621,7 @@ class Viewer:
         self.watch_canvas.yview_moveto(scroll)
         self.paint_panel()
         self.paint_sentiment()
+        self.updates.render_dialog()
         if self.sentiment_popup and self.sentiment_popup.winfo_exists():
             self.sentiment_popup.title(self.t("cnn.title"))
             self.sentiment_popup.configure(bg=self.colors.panel)
@@ -675,16 +681,18 @@ class Viewer:
                                             if self.t(label) == self.chosen_template.get())
         self.persist()
 
-    def request(self, symbols=None):
+    def request(self, symbols=None, *, manual=False):
+        if self.updates.installing or self.updates.installed:
+            return
         options = self.config | {"_runtime_data_dir": self.settings.data_dir}
         self.generation = self.worker.submit(self.provider, options,
                                              symbols if symbols is not None else self.config["watchlist"],
-                                             self.selected)
+                                             self.selected, manual=manual)
         self.set_status("status.waiting" if self.selected else "status.watch_empty", self.colors.gold)
 
     def refresh(self):
         if self.selected:
-            self.request((self.selected,))
+            self.request((self.selected,), manual=True)
 
     def toggle(self):
         self.config["auto_refresh"] = not self.config["auto_refresh"]
@@ -799,6 +807,7 @@ class Viewer:
                 if self.sentiment_popup and self.sentiment_popup.winfo_exists():
                     self.draw_sentiment_detail()
         self.crowding.tick()
+        self.updates.tick()
         self.window.after(250, self.tick)
 
     def paint_sentiment(self):
@@ -877,6 +886,9 @@ class Viewer:
             self.label(body, f"{self.t(self.sentiment_state)} · {timestamp:%m-%d %H:%M} {tz_label}", 8, fg=self.colors.muted).pack(fill="x", pady=(7, 0))
 
     def close(self):
+        if self.updates.installing:
+            self.updates.open_dialog()
+            return
         self.worker.close()
         self.crowding.feed.close()
         if self.sentiment_feed:

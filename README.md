@@ -12,6 +12,12 @@
 2. 激活并安装依赖。在 Windows 命令提示符运行 `.venv\Scripts\activate.bat`，在 macOS 或 Linux 运行 `source .venv/bin/activate`，再运行 `python -m pip install -r requirements.txt`。
 3. 运行 `python -m gex`。使用 `python -m gex --provider demo` 可离线查看带标记的模拟行情。加 `--no-cnn` 可关闭情绪请求。
 
+## 应用内更新
+
+顶部「检查更新」会在后台查询 GitHub，并按系统和架构匹配下载包。可查看发布说明、下载更新或跳过当前版本。Windows 解压版和已安装的 Mac `.app` 会在验证 SHA-256 与 ZIP 后替换程序文件并保留上一版备份。更新完成后关闭并重启看板。用户配置和缓存保留。无法自动写入时会打开已验证下载的目录，供手动安装。
+
+手动点「刷新选中」可清除 Yahoo 的本地 60 秒限流等待，正常请求间隔继续生效。
+
 ## 看板图解
 
 | 标记 | 含义 |
@@ -52,6 +58,12 @@ Python 3.11 or later with Tcl/Tk is required. On Windows, double-click `start.ba
 1. Create a virtual environment with `python -m venv .venv`.
 2. Activate it with `.venv\Scripts\activate.bat` in Windows Command Prompt or `source .venv/bin/activate` on macOS or Linux. Run `python -m pip install -r requirements.txt`.
 3. Start the dashboard with `python -m gex`. Use `python -m gex --provider demo --no-cnn` for labeled synthetic data without network access.
+
+### In-app updates
+
+**Check for updates** queries GitHub in the background and matches the package to your platform. The updater verifies the SHA-256 and ZIP integrity before updating an extracted Windows release or installed Mac app, then retains a backup and prompts for a restart. Local preferences and caches are preserved. If the install directory cannot be updated, the app opens the verified download folder for manual installation.
+
+**Refresh selected** clears Yahoo's local 60-second rate-limit cooldown while preserving request pacing.
 
 ### Dashboard guide
 

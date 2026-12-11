@@ -180,5 +180,21 @@
   "crowd.copy_pc": "期近建玉 Put/Call {value}",
   "crowd.copy_cot": "CFTC {future} ファンド純建玉順位 {value}（{date}）",
   "crowd.pending_all": "集計待ち",
-  "crowd.cot_not_applicable": "対象外（ES/NQ のみ）"
+  "crowd.cot_not_applicable": "対象外（ES/NQ のみ）",
+  "update.check": "更新を確認",
+  "update.checking": "確認中…",
+  "update.available": "新バージョン {version}",
+  "update.restart_button": "再起動が必要",
+  "update.installing": "ダウンロードして更新中…",
+  "update.no_notes": "リリースノートはありません。",
+  "update.visit_for_package": "検証できる対応パッケージがありません。リリースページを開いてください。",
+  "update.install": "ダウンロードして更新",
+  "update.release": "リリースページを開く",
+  "update.skip": "この版をスキップ",
+  "update.current": "最新版を使用しています。",
+  "update.unavailable": "更新を確認できませんでした。",
+  "update.installed": "更新をインストールし、旧版をバックアップしました。ダッシュボードを再起動してください。",
+  "update.manual": "ダウンロードの検証が完了しました。開いたフォルダーから手動でインストールしてください。",
+  "update.failed": "ダウンロードまたは検証に失敗しました。リリースページから再試行できます。",
+  "update.rollback": "更新は完了しませんでした。バックアップ先は {folder} です。"
 }

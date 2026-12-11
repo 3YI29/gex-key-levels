@@ -22,6 +22,7 @@ class Refresh:
     settings: dict
     symbols: tuple[str, ...]
     selected: str | None
+    manual: bool = False
 
 
 class QuoteWorker:
@@ -33,9 +34,9 @@ class QuoteWorker:
         self.thread = Thread(target=self.run, daemon=True, name="gex-quotes")
         self.thread.start()
 
-    def submit(self, provider, settings, symbols, selected):
+    def submit(self, provider, settings, symbols, selected, *, manual=False):
         self.latest_generation += 1
-        request = Refresh(self.latest_generation, provider, deepcopy(settings), tuple(symbols), selected)
+        request = Refresh(self.latest_generation, provider, deepcopy(settings), tuple(symbols), selected, manual)
         self.requests.put(request)
         return request.generation
 
@@ -92,6 +93,8 @@ class QuoteWorker:
         analysis = request.settings["analysis"]
         if not request.symbols:
             return
+        if request.manual:
+            source.clear_rate_limit()
         chosen = request.selected if request.selected in request.symbols else request.symbols[0]
         order = (chosen, *(ticker for ticker in request.symbols if ticker != chosen))
         failed = {}

@@ -180,5 +180,21 @@
   "crowd.copy_pc": "근월 미결제 Put/Call {value}",
   "crowd.copy_cot": "CFTC {future} 펀드 순포지션 백분위 {value} ({date})",
   "crowd.pending_all": "집계 대기",
-  "crowd.cot_not_applicable": "해당 없음 (ES/NQ만)"
+  "crowd.cot_not_applicable": "해당 없음 (ES/NQ만)",
+  "update.check": "업데이트 확인",
+  "update.checking": "확인 중…",
+  "update.available": "새 버전 {version}",
+  "update.restart_button": "재시작 필요",
+  "update.installing": "다운로드 및 업데이트 중…",
+  "update.no_notes": "릴리스 노트가 없습니다.",
+  "update.visit_for_package": "검증 가능한 호환 패키지가 없습니다. 릴리스 페이지를 여세요.",
+  "update.install": "다운로드 및 업데이트",
+  "update.release": "릴리스 페이지 열기",
+  "update.skip": "이 버전 건너뛰기",
+  "update.current": "최신 버전입니다.",
+  "update.unavailable": "업데이트를 확인할 수 없습니다.",
+  "update.installed": "업데이트를 설치하고 이전 버전을 백업했습니다. 대시보드를 닫고 다시 여세요.",
+  "update.manual": "다운로드를 검증했습니다. 열린 폴더에서 수동으로 설치하세요.",
+  "update.failed": "다운로드 또는 검증에 실패했습니다. 릴리스 페이지에서 다시 시도할 수 있습니다.",
+  "update.rollback": "업데이트를 완료하지 못했습니다. 백업 위치는 {folder}입니다."
 }

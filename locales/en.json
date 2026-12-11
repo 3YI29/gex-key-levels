@@ -180,5 +180,21 @@
   "crowd.copy_pc": "Near OI Put/Call {value}",
   "crowd.copy_cot": "CFTC {future} leveraged net rank {value} ({date})",
   "crowd.pending_all": "Pending",
-  "crowd.cot_not_applicable": "Not applicable (ES/NQ only)"
+  "crowd.cot_not_applicable": "Not applicable (ES/NQ only)",
+  "update.check": "Check for updates",
+  "update.checking": "Checking…",
+  "update.available": "New version {version}",
+  "update.restart_button": "Restart needed",
+  "update.installing": "Downloading and updating…",
+  "update.no_notes": "No release notes available.",
+  "update.visit_for_package": "No verifiable package for this installation. Open the release page.",
+  "update.install": "Download and update",
+  "update.release": "Open release page",
+  "update.skip": "Skip this version",
+  "update.current": "You're up to date.",
+  "update.unavailable": "Update check unavailable.",
+  "update.installed": "Update installed and previous version backed up. Close and reopen the dashboard.",
+  "update.manual": "The download was verified. Install it manually from the opened folder.",
+  "update.failed": "Download or verification failed. You can retry from the release page.",
+  "update.rollback": "The update did not complete. The backup is at {folder}."
 }
