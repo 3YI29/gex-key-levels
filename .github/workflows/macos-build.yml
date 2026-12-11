@@ -51,6 +51,7 @@ jobs:
           codesign --verify --deep --strict --verbose=2 "$app"
           mkdir distribution
           cp LICENSE README.md packaging/macos/README-macOS.md distribution/
+          python packaging/macos/collect_notices.py distribution/ThirdPartyNotices
           ditto "$app" 'distribution/GEX Key Levels.app'
           mkdir -p artifacts
           ditto -c -k --sequesterRsrc --keepParent distribution "artifacts/gex-key-levels-v1.0.0-macos-$TARGET_ARCH.zip"
