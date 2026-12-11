@@ -1,0 +1,74 @@
+name: Build macOS desktop app
+on:
+  push:
+    branches: [macos-build-v1.0.0]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bundle:
+    name: macOS ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            arch: arm64
+            python_arch: arm64
+          - runner: macos-15-intel
+            arch: x86_64
+            python_arch: x64
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.13'
+          architecture: ${{ matrix.python_arch }}
+      - name: Install release and bundler dependencies
+        run: python -m pip install -r requirements.txt 'pyinstaller==6.22.3'
+      - name: Run all tests with native Tcl/Tk
+        run: |
+          python -c 'from tkinter import Tk; root = Tk(); assert root.tk.call("tk", "windowingsystem") == "aqua"; root.destroy()'
+          python -m unittest discover -s tests -v 2>&1 | tee "${RUNNER_TEMP}/gex-tests.log"
+          grep -Fx 'OK' "${RUNNER_TEMP}/gex-tests.log"
+      - name: Build app and check its Mach-O and signature
+        env:
+          TARGET_ARCH: ${{ matrix.arch }}
+        run: |
+          python -m PyInstaller --noconfirm --onedir --windowed --name 'GEX Key Levels' \
+            --target-arch "$TARGET_ARCH" --osx-bundle-identifier io.github.3yi29.gex-key-levels \
+            --paths . --add-data 'locales:locales' --add-data 'config.example.json:.' \
+            --collect-all curl_cffi --collect-data tzdata \
+            packaging/macos/launcher.py
+          app='dist/GEX Key Levels.app'
+          [[ "$(lipo -archs "$app/Contents/MacOS/GEX Key Levels")" == "$TARGET_ARCH" ]]
+          codesign --verify --deep --strict --verbose=2 "$app"
+          mkdir distribution
+          cp LICENSE README.md packaging/macos/README-macOS.md distribution/
+          ditto "$app" 'distribution/GEX Key Levels.app'
+          mkdir -p artifacts
+          ditto -c -k --sequesterRsrc --keepParent distribution "artifacts/gex-key-levels-v1.0.0-macos-$TARGET_ARCH.zip"
+      - name: Open the extracted Finder app and verify the exported PNG
+        env:
+          TARGET_ARCH: ${{ matrix.arch }}
+        run: |
+          unpacked="$RUNNER_TEMP/Verificación GEX"
+          mkdir "$unpacked"
+          ditto -x -k "artifacts/gex-key-levels-v1.0.0-macos-$TARGET_ARCH.zip" "$unpacked"
+          verified="$unpacked/verification.txt"
+          app="$unpacked/distribution/GEX Key Levels.app"
+          codesign --verify --deep --strict "$app"
+          open -n -W "$app" --args --verify-bundle "$verified"
+          cat "$verified"
+          grep -Fx 'macOS Aqua + demo dashboard + PNG export: OK' "$verified"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: gex-key-levels-macos-${{ matrix.arch }}
+          path: artifacts/*.zip
+          if-no-files-found: error
