@@ -178,5 +178,7 @@
   "crowd.copy": "部位參考 · {values}",
   "crowd.copy_short": "FINRA {etf} 賣空成交比 5日 {value}（{date}）",
   "crowd.copy_pc": "近端未平倉 Put/Call {value}",
-  "crowd.copy_cot": "CFTC {future} 槓桿基金淨部位百分位 {value}（{date}）"
+  "crowd.copy_cot": "CFTC {future} 槓桿基金淨部位百分位 {value}（{date}）",
+  "crowd.pending_all": "待彙總",
+  "crowd.cot_not_applicable": "不適用（僅指數 ES/NQ）"
 }

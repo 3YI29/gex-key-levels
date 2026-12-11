@@ -61,15 +61,21 @@ class CrowdingPanel:
         self.button = v.button(bar, v.t("crowd.title"), self.open)
         self.button.grid(row=0, column=0, rowspan=2, padx=4, pady=3, sticky="w")
         self.values = []
+        wrapped = []
         for column, key in enumerate(("crowd.short_avg", "crowd.float_dtc", "crowd.pc_oi", "crowd.cot_rank"), 1):
             label = v.label(bar, v.t(key), 8, bg=v.colors.raised, fg=v.colors.muted, justify="left")
             label.grid(row=0, column=column, sticky="ew", padx=(3, 2), pady=(3, 0))
-            bar.bind("<Configure>", lambda event, widget=label:
-                     widget.configure(wraplength=max(55, (event.width - self.button.winfo_reqwidth() - 32) // 4)),
-                     add="+")
             value = v.label(bar, "N/A", 9, bg=v.colors.raised, bold=True)
-            value.grid(row=1, column=column, sticky="w", padx=(3, 2), pady=(0, 3))
+            value.grid(row=1, column=column, sticky="ew", padx=(3, 2), pady=(0, 3))
             self.values.append(value)
+            wrapped.extend((label, value))
+
+        def wrap(event):
+            width = max(55, (event.width - self.button.winfo_reqwidth() - 32) // 4)
+            for widget in wrapped:
+                widget.configure(wraplength=width)
+
+        bar.bind("<Configure>", wrap)
 
     def get(self, source):
         key = source_keys(self.viewer.selected).get(source)
@@ -81,6 +87,9 @@ class CrowdingPanel:
         near = (card.get("front") or {}).get("put_call") or {}
         full = (card.get("all") or {}).get("put_call") or {}
         return near, full
+
+    def full_metric(self, full, key):
+        return display(full.get(key), ".2f") if full else self.viewer.t("crowd.pending_all")
 
     def tick(self):
         v = self.viewer
@@ -104,17 +113,20 @@ class CrowdingPanel:
     def refresh(self):
         v = self.viewer
         volume, yahoo, cot = (self.get(key) for key in ("volume", "yahoo", "cot"))
-        equity = source_keys(v.selected).get("volume")
+        keys = source_keys(v.selected)
+        equity = keys.get("volume")
         title = v.t("crowd.title")
         self.button.configure(text=f"{title} · {equity}" if equity and equity != v.selected else title)
         near, full = self.option_metrics()
         ranks = cot.get("leveraged", {})
-        ratios = f"{display(near.get('oi'), '.2f')} / {display(full.get('oi'), '.2f')}"
+        ratios = f"{display(near.get('oi'), '.2f')} / {self.full_metric(full, 'oi')}"
         pct = display(yahoo.get("float_pct"), ".2f")
         float_days = f"{pct + '%' if pct != 'N/A' else pct} / {display(yahoo.get('days'), '.2f')}"
-        avg, cot_rank = (display(value, ".1f") for value in (volume.get("average"), ranks.get("percentile")))
-        for widget, text in zip(self.values, (avg + "%" if avg != "N/A" else avg, float_days,
-                                               ratios, cot_rank + "%" if cot_rank != "N/A" else cot_rank)):
+        avg = self.as_pct(volume.get("average"))
+        cot_rank = self.as_pct(ranks.get("percentile"))
+        if v.selected and "cot" not in keys:
+            cot_rank = v.t("crowd.cot_not_applicable")
+        for widget, text in zip(self.values, (avg, float_days, ratios, cot_rank)):
             widget.configure(text=text)
         if self.popup and self.popup.winfo_exists():
             self.draw_detail(v, near, full)
@@ -162,8 +174,8 @@ class CrowdingPanel:
                     date=self.date_label("interest", interest)))
         self.line(t("crowd.yahoo_detail", value=self.as_pct(yahoo.get("float_pct"), ".2f"),
                     days=display(yahoo.get("days"), ".2f"), date=self.date_label("yahoo", yahoo)))
-        self.line(t("crowd.option_detail", near=display(near.get("oi"), ".2f"), full=display(full.get("oi"), ".2f"),
-                    near_vol=display(near.get("volume"), ".2f"), full_vol=display(full.get("volume"), ".2f")))
+        self.line(t("crowd.option_detail", near=display(near.get("oi"), ".2f"), full=self.full_metric(full, "oi"),
+                    near_vol=display(near.get("volume"), ".2f"), full_vol=self.full_metric(full, "volume")))
         future = keys.get("cot")
         if future:
             self.line(t("crowd.cot", future=future, date=self.date_label("cot", cot)), bold=True)

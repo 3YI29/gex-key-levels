@@ -178,5 +178,7 @@
   "crowd.copy": "Positioning · {values}",
   "crowd.copy_short": "FINRA {etf} short volume 5D {value} ({date})",
   "crowd.copy_pc": "Near OI Put/Call {value}",
-  "crowd.copy_cot": "CFTC {future} leveraged net rank {value} ({date})"
+  "crowd.copy_cot": "CFTC {future} leveraged net rank {value} ({date})",
+  "crowd.pending_all": "Pending",
+  "crowd.cot_not_applicable": "Not applicable (ES/NQ only)"
 }

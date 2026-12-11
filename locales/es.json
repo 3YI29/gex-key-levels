@@ -178,5 +178,7 @@
   "crowd.copy": "Posicionamiento · {values}",
   "crowd.copy_short": "FINRA {etf} volumen corto 5d {value} ({date})",
   "crowd.copy_pc": "Put/Call OI cercano {value}",
-  "crowd.copy_cot": "CFTC {future} percentil neto de fondos {value} ({date})"
+  "crowd.copy_cot": "CFTC {future} percentil neto de fondos {value} ({date})",
+  "crowd.pending_all": "Pendiente",
+  "crowd.cot_not_applicable": "No aplica (solo ES/NQ)"
 }

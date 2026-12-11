@@ -125,10 +125,18 @@ class ChainSnapshot:
 
 def put_call_activity(snapshot, expiry=None):
     """Put/call totals use reported sizes, independent of gamma coverage."""
+    activity = {key: values for key, values in snapshot.activity.items() if expiry is None or key[0] == expiry}
+    missing_oi = defaultdict(int)
+    for contract in snapshot.contracts:
+        key = contract.expiry, contract.side
+        if (expiry is None or contract.expiry == expiry) and activity.get(key, (None, None))[0] is None:
+            missing_oi[key] += contract.open_interest
+    for key, oi in missing_oi.items():
+        activity[key] = (oi, activity.get(key, (None, None))[1])
+
     rows = defaultdict(list)
-    for (date_, side), (oi, volume) in snapshot.activity.items():
-        if expiry is None or date_ == expiry:
-            rows[side].append((oi, volume))
+    for (_, side), values in activity.items():
+        rows[side].append(values)
 
     def ratio(column):
         calls = [row[column] for row in rows["C"] if row[column] is not None]
@@ -172,4 +180,5 @@ def scope(snapshot, title_key, expiry=None):
             values[row.strike].append(signed * row.gamma * row.open_interest * row.multiplier * spot_factor)
             count += 1
     return {"title_key": title_key, "expiry": expiry, "levels": [(k, math.fsum(values[k])) for k in sorted(values)],
-            "valid": count, "expected": snapshot.expected[expiry] if expiry else sum(snapshot.expected.values())}
+            "valid": count, "expected": snapshot.expected[expiry] if expiry else sum(snapshot.expected.values()),
+            "put_call": put_call_activity(snapshot, expiry)}

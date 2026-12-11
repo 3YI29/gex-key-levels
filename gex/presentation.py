@@ -20,16 +20,15 @@ def board_data(snapshot, analysis, full=False, previous=None):
     day = snapshot.captured.astimezone(g.NY).date()
     expiry = snapshot.expirations[0] if snapshot.expirations else None
     if expiry is None:
-        front = {"title_key": "chart.near", "expiry": None, "levels": [], "valid": 0, "expected": 0}
+        front = {"title_key": "chart.near", "expiry": None, "levels": [], "valid": 0, "expected": 0,
+                 "put_call": {"oi": None, "volume": None}}
     else:
         title = "chart.0dte" if expiry == day else "chart.nearest"
         front = g.scope(snapshot, title, expiry)
-    front["put_call"] = g.put_call_activity(snapshot, expiry)
     if full:
         label = "chart.all" if snapshot.loaded == snapshot.expirations else "chart.loaded"
         whole = g.scope(snapshot, label) | {"captured": snapshot.captured.isoformat(),
-                                          "loaded": len(snapshot.loaded), "total": len(snapshot.expirations),
-                                          "put_call": g.put_call_activity(snapshot)}
+                                          "loaded": len(snapshot.loaded), "total": len(snapshot.expirations)}
     else:
         same_provider = previous and previous["provider"] == snapshot.provider
         same_day = same_provider and previous["session"] == day.isoformat()

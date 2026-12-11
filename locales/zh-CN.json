@@ -178,5 +178,7 @@
   "crowd.copy": "仓位参考 · {values}",
   "crowd.copy_short": "FINRA {etf} 做空成交比 5日 {value}（{date}）",
   "crowd.copy_pc": "近端持仓 Put/Call {value}",
-  "crowd.copy_cot": "CFTC {future} 杠杆基金净头寸分位 {value}（{date}）"
+  "crowd.copy_cot": "CFTC {future} 杠杆基金净头寸分位 {value}（{date}）",
+  "crowd.pending_all": "待汇总",
+  "crowd.cot_not_applicable": "不适用（仅指数 ES/NQ）"
 }

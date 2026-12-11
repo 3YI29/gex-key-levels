@@ -6,6 +6,7 @@ from tempfile import TemporaryDirectory
 from threading import Event
 from time import monotonic
 import tkinter as tk
+from types import SimpleNamespace
 from unittest import TestCase
 from unittest.mock import Mock, patch
 
@@ -15,9 +16,9 @@ from gex import crowding as c
 from gex.config import Settings
 from gex.crowding_view import trend_image
 from gex.i18n import LOCALES, Translator
-from gex.model import ChainSnapshot
+from gex.model import ChainSnapshot, OptionContract
 from gex.presentation import board_data, clipboard_report
-from gex.providers import DemoProvider
+from gex.providers import DemoProvider, YahooProvider
 from gex.theme import DARK, LIGHT
 from gex.ui import Viewer
 
@@ -149,6 +150,48 @@ class CrowdingDataTests(TestCase):
         self.assertEqual(board_data(ticker, Settings().values["analysis"])["front"]["put_call"],
                          {"oi": None, "volume": None})
 
+    def test_yahoo_all_expiries_populate_activity_and_survive_near_refresh(self):
+        settings = Settings().values
+        now = datetime(2026, 12, 10, 16, tzinfo=UTC)
+        front, back = now.date(), now.date() + timedelta(days=1)
+
+        def table(open_interest, volume):
+            return Mock(to_dict=Mock(return_value=[
+                {"strike": 100, "gamma": 0.02, "openInterest": open_interest, "volume": volume}
+            ]))
+
+        front_chain = SimpleNamespace(calls=table(100, 8), puts=table(150, 2))
+        back_chain = SimpleNamespace(calls=table(200, 12), puts=table(30, 18))
+        handle = SimpleNamespace(option_chain=lambda _: back_chain)
+        provider = YahooProvider(settings["yahoo"], settings["analysis"], ticker_factory=Mock())
+        with patch.object(provider, "_first_chain", side_effect=lambda *_: (handle, (front, back), {front: front_chain})), \
+             patch.object(provider, "_quote", return_value=(100, now, "quote.yahoo")), \
+             patch.object(provider, "_request", side_effect=lambda function, *args: function(*args)):
+            full = provider.snapshot("NVDA", now, "all")
+            near = provider.snapshot("NVDA", now, "near")
+        self.assertEqual(full.activity[back, "P"], (30, 18))
+        self.assertNotIn((back, "P"), near.activity)
+        card = board_data(full, settings["analysis"], full=True)
+        self.assertEqual(card["all"]["put_call"], {"oi": .6, "volume": 1})
+        self.assertEqual(board_data(near, settings["analysis"], previous=card)["all"]["put_call"],
+                         {"oi": .6, "volume": 1})
+
+    def test_generic_provider_open_interest_falls_back_without_double_counting(self):
+        now = datetime(2026, 12, 10, 16, tzinfo=UTC)
+        front, back = now.date(), now.date() + timedelta(days=1)
+        ticker = ChainSnapshot("NVDA", "custom", 100, None, now, "quote.yahoo",
+                               (front, back), (front, back), [
+                                   OptionContract(front, 100, "C", .02, 100),
+                                   OptionContract(front, 100, "P", .02, 150),
+                                   OptionContract(back, 100, "C", .02, 200),
+                                   OptionContract(back, 100, "P", .02, 30),
+                               ])
+        ticker.add_activity(front, "C", 100, None)
+        ticker.add_activity(front, "P", 150, None)
+        card = board_data(ticker, Settings().values["analysis"], full=True)
+        self.assertEqual(card["front"]["put_call"], {"oi": 1.5, "volume": None})
+        self.assertEqual(card["all"]["put_call"], {"oi": .6, "volume": None})
+
 
 class CrowdingPresentationTests(TestCase):
     def test_crowding_copy_is_optional_in_every_language(self):
@@ -175,7 +218,7 @@ class CrowdingPresentationTests(TestCase):
         window.geometry("+12000+12000")
         with TemporaryDirectory() as temporary:
             settings = Settings(Path(temporary) / "config.json")
-            settings.values.update(language="zh-CN", watchlist=["SPX"], selected_symbol="SPX")
+            settings.values.update(language="zh-CN", watchlist=["SPX", "NVDA"], selected_symbol="SPX")
             viewer = Viewer(window, settings, provider="demo", disable_cnn=True)
             try:
                 deadline = monotonic() + 4
@@ -189,5 +232,15 @@ class CrowdingPresentationTests(TestCase):
                 self.assertTrue(viewer.crowding.popup.winfo_exists())
                 viewer.toggle_theme()
                 self.assertEqual(viewer.crowding.popup.cget("bg"), DARK.panel)
+                self.assertEqual(viewer.crowding.values[3].cget("text"), "N/A")
+                legacy = board_data(DemoProvider().snapshot("NVDA", datetime.now(UTC), "all"),
+                                    settings.values["analysis"], full=True)
+                legacy["all"].pop("put_call")
+                viewer.cards["NVDA"] = legacy
+                with patch.object(viewer, "request") as request:
+                    viewer.select("NVDA")
+                    request.assert_called_once_with(("NVDA",))
+                self.assertIn("待汇总", viewer.crowding.values[2].cget("text"))
+                self.assertEqual(viewer.crowding.values[3].cget("text"), "不适用（仅指数 ES/NQ）")
             finally:
                 viewer.close()

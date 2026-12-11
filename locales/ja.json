@@ -178,5 +178,7 @@
   "crowd.copy": "ポジション参考 · {values}",
   "crowd.copy_short": "FINRA {etf} 空売り比率 5日平均 {value}（{date}）",
   "crowd.copy_pc": "期近建玉 Put/Call {value}",
-  "crowd.copy_cot": "CFTC {future} ファンド純建玉順位 {value}（{date}）"
+  "crowd.copy_cot": "CFTC {future} ファンド純建玉順位 {value}（{date}）",
+  "crowd.pending_all": "集計待ち",
+  "crowd.cot_not_applicable": "対象外（ES/NQ のみ）"
 }

@@ -406,7 +406,7 @@ class Viewer:
         self.paint_panel()
         if refresh_all:
             self.request()
-        elif not self.cards.get(ticker, {}).get("all"):
+        elif not (self.cards.get(ticker, {}).get("all") or {}).get("put_call"):
             self.request((ticker,))
 
     def add_symbol(self):

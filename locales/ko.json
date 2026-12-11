@@ -178,5 +178,7 @@
   "crowd.copy": "포지션 참고 · {values}",
   "crowd.copy_short": "FINRA {etf} 공매도 비중 5일 {value} ({date})",
   "crowd.copy_pc": "근월 미결제 Put/Call {value}",
-  "crowd.copy_cot": "CFTC {future} 펀드 순포지션 백분위 {value} ({date})"
+  "crowd.copy_cot": "CFTC {future} 펀드 순포지션 백분위 {value} ({date})",
+  "crowd.pending_all": "집계 대기",
+  "crowd.cot_not_applicable": "해당 없음 (ES/NQ만)"
 }
