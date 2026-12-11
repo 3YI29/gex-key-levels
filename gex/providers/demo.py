@@ -33,5 +33,8 @@ class DemoProvider(OptionChainProvider):
                     wing = max(0, modifier if side == "C" else -modifier)
                     oi = horizon * (100 + wing**2 * (9 + seed % 4))
                     items.append(OptionContract(expiry, strike, side, gamma, oi))
-        return ChainSnapshot(ticker, "demo", spot, None, now, "quote.demo", tuple(dates), selected,
-                             items, Counter(item.expiry for item in items))
+        snapshot = ChainSnapshot(ticker, "demo", spot, None, now, "quote.demo", tuple(dates), selected,
+                                 items, Counter(item.expiry for item in items))
+        for item in items:
+            snapshot.add_activity(item.expiry, item.side, item.open_interest, item.open_interest // 12)
+        return snapshot

@@ -220,6 +220,7 @@ class YahooProvider(OptionChainProvider):
                     if row.get("contractSize") not in {"REGULAR", None}:
                         continue
                     result.expected[expiry] += 1
+                    result.add_activity(expiry, side, row.get("openInterest"), row.get("volume"))
                     gamma = number(row.get("gamma"))
                     strike, sigma = number(row.get("strike")), number(row.get("impliedVolatility"))
                     if gamma is None and strike and sigma:

@@ -29,6 +29,14 @@ Yahoo Finance 的期权链提供隐含波动率和未平仓量。缺少 Gamma �
 
 SPX 与 NDX 盘外分别参考 ES=F 与 NQ=F。以最近现货收盘为锚，乘以同一期货合约的最新价与对应收盘时参考价之比。Yahoo 期货可能延时。期货报价或收盘锚不可用时显示可核实的现货收盘价或数据状态。Yahoo 未提供可用指数期权链时，指数卡片只显示价格，GEX 留空。Yahoo 限流或单只标的无期权数据时，应用显示提示并保留已取得的行情。CNN 情绪值为独立数据。
 
+## 空头拥挤度与市场仓位
+
+图表下方的仓位条显示 FINRA 场外做空成交比 5 日均值、Yahoo 流通股做空比例和回补天数，以及近端与已加载到期日汇总的期权持仓 Put/Call。点击仓位条可看最近 30 个交易日趋势、最新 FINRA 做空股数、成交量 Put/Call 和分项日期。SPX / NDX 的股票做空指标分别取自 SPY / QQQ。
+
+SPY / SPX 查看 ES，QQQ / NDX 查看 NQ。CFTC TFF 仅期货周报提供杠杆基金与资管机构的净头寸，通常周五发布，日期按报告所对应的持仓日显示。净头寸分位用当前值与前 52 次报告比较，空头分位为其反向值。FINRA 做空成交比衡量向 FINRA 报告的场外成交流量，未平仓做空股数按每月两次的结算日快照显示。期权只统计看板已加载的合约。 [FINRA 数据目录](https://developer.finra.org/catalog) · [CFTC TFF 仅期货](https://publicreporting.cftc.gov/d/gpe5-46if)
+
+数据无需 API 密钥。FINRA 与 Yahoo 缓存 4 小时，CFTC 缓存 12 小时。接口异常时可查看带日期的缓存或 `N/A`。详情中可勾选将仓位摘要加入复制播报。
+
 ## 许可与免责声明
 
 采用 [MIT License](LICENSE)。项目用于教育和研究，行情可能延迟、缺失或失准。GEX 是基于未平仓量的估算，无法证明交易商实际持仓或预测价格，也不构成投资建议。使用外部数据时须遵守相应服务条款。
@@ -61,6 +69,14 @@ The default watchlist is SPY, QQQ, SPX, NDX, SMH, MU, and NVDA. Type a ticker an
 Yahoo Finance supplies implied volatility and open interest where available. Black–Scholes estimates missing gamma locally. Net exposure at each strike is signed call minus put gamma exposure, scaled by the contract multiplier and squared underlying price. The display uses millions of USD per 1% underlying move. The right panel reflects the expiries actually loaded.
 
 Off hours, SPX and NDX can be estimated from ES=F and NQ=F. The last cash close is multiplied by the futures price relative to its reference at that cash close, using the same contract for both futures prices. Yahoo futures quotes may be delayed. Missing futures inputs fall back to a verified cash close where available. If Yahoo provides no usable index option chain, the index remains available as a price-only card and its GEX charts stay empty. Rate limits or missing symbols are reported in the interface. The CNN sentiment feed refreshes independently.
+
+### Short crowding and positioning
+
+Open the strip below the charts for 30-session FINRA off-exchange short-volume history, twice-monthly FINRA short interest, Yahoo short float and days to cover, and near versus all-loaded option OI and volume Put/Call. SPX and NDX display SPY and QQQ for equity short statistics.
+
+The CFTC TFF futures-only panel maps SPY/SPX to ES and QQQ/NDX to NQ. It compares leveraged-fund and asset-manager net positions with the prior 52 reports. The short percentile is the inverse of that net rank. FINRA short volume measures reported off-exchange trading flow, while short interest is a twice-monthly position snapshot. Option ratios reflect the chains already loaded in the dashboard. [FINRA dataset catalog](https://developer.finra.org/catalog) · [CFTC TFF futures-only data](https://publicreporting.cftc.gov/d/gpe5-46if)
+
+No API keys are needed. FINRA and Yahoo use a four-hour cache and CFTC uses a twelve-hour cache. Unavailable fields show a dated cache or `N/A`. The detail panel can add a positioning line to copied reports.
 
 ### License and disclaimer
 

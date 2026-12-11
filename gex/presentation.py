@@ -24,10 +24,12 @@ def board_data(snapshot, analysis, full=False, previous=None):
     else:
         title = "chart.0dte" if expiry == day else "chart.nearest"
         front = g.scope(snapshot, title, expiry)
+    front["put_call"] = g.put_call_activity(snapshot, expiry)
     if full:
         label = "chart.all" if snapshot.loaded == snapshot.expirations else "chart.loaded"
         whole = g.scope(snapshot, label) | {"captured": snapshot.captured.isoformat(),
-                                          "loaded": len(snapshot.loaded), "total": len(snapshot.expirations)}
+                                          "loaded": len(snapshot.loaded), "total": len(snapshot.expirations),
+                                          "put_call": g.put_call_activity(snapshot)}
     else:
         same_provider = previous and previous["provider"] == snapshot.provider
         same_day = same_provider and previous["session"] == day.isoformat()
@@ -135,7 +137,7 @@ def distance_pct(spot, flip):
     return (spot / flip.estimate - 1) * 100 if flip and flip.estimate > 0 else None
 
 
-def clipboard_report(card, mode="overview", translate=None):
+def clipboard_report(card, mode="overview", translate=None, *, crowding=None):
     t = translate or Translator()
     flip, state, _, positive, negative = read_view(card)
     distance = distance_pct(card["spot"], flip)
@@ -152,6 +154,21 @@ def clipboard_report(card, mode="overview", translate=None):
     if mode == "overview":
         lines.append(f"{t('level.negative')}  " + (" / ".join(map(level_text, negative)) or t("copy.none")))
     lines.extend(trader_summary(card, mode, t))
+    if crowding is not None:
+        pieces = []
+        volume = crowding["volume"]
+        if volume.get("average") is not None:
+            pieces.append(t("crowd.copy_short", etf=crowding["equity"], date=volume["date"],
+                            value=f'{volume["average"]:.1f}%'))
+        ratio = (card["front"].get("put_call") or {}).get("oi")
+        if ratio is not None:
+            pieces.append(t("crowd.copy_pc", value=f"{ratio:.2f}"))
+        cot = crowding["cot"]
+        rank = cot.get("leveraged", {}).get("percentile")
+        if rank is not None:
+            pieces.append(t("crowd.copy_cot", future=crowding["future"], date=cot["date"], value=f"{rank:.1f}%"))
+        if pieces:
+            lines.append(t("crowd.copy", values=" · ".join(pieces)))
     return "\n".join(lines)
 
 

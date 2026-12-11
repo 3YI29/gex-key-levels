@@ -12,6 +12,7 @@ import tkinter as tk
 
 from . import presentation as board
 from .config import normalize_symbol
+from .crowding_view import CrowdingPanel
 from .export import save_board
 from .i18n import LOCALES, Translator, error_message
 from .providers import PROVIDER_LABELS
@@ -109,6 +110,7 @@ class Viewer:
         self.sentiment_state = "cnn.loading"
         self.sentiment_popup = None
         self.sentiment_body = None
+        self.crowding = CrowdingPanel(self)
         options = self.config["sentiment"]
         self.sentiment_feed = SentimentFeed(options, settings.data_dir / "cnn-cache.json") if options["enabled"] and not disable_cnn else None
         if not self.sentiment_feed:
@@ -294,6 +296,7 @@ class Viewer:
         detail.bind("<Configure>", lambda event: self.wrap_notes(event.width))
         self.tech = self.label(detail, size=8, fg=self.colors.muted, justify="left", wraplength=650)
         self.tech.grid(row=7, column=0, sticky="ew", padx=12, pady=(6, 8))
+        self.crowding.build(detail)
 
     def build_sentiment(self, parent):
         card = tk.Frame(parent, bg=self.colors.ground, cursor="hand2", highlightthickness=1,
@@ -467,6 +470,7 @@ class Viewer:
                 badge.configure(text=self.t("status.no_quote" if ticker in self.errors else "status.wait_quote"), fg=self.colors.muted, bg=self.colors.raised)
 
     def paint_panel(self):
+        self.crowding.refresh()
         has_levels = any(panel and panel["levels"]
                          for panel in (self.cards.get(self.selected, {}).get("front"),
                                        self.cards.get(self.selected, {}).get("all")))
@@ -727,7 +731,8 @@ class Viewer:
             return
         try:
             self.window.clipboard_clear()
-            self.window.clipboard_append(board.clipboard_report(card, self.config["copy_template"], self.t))
+            self.window.clipboard_append(board.clipboard_report(
+                card, self.config["copy_template"], self.t, crowding=self.crowding.copy_reference()))
         except TclError:
             self.set_status("status.clipboard_failed", self.colors.down_text)
             return
@@ -793,6 +798,7 @@ class Viewer:
                 self.paint_sentiment()
                 if self.sentiment_popup and self.sentiment_popup.winfo_exists():
                     self.draw_sentiment_detail()
+        self.crowding.tick()
         self.window.after(250, self.tick)
 
     def paint_sentiment(self):
@@ -872,6 +878,7 @@ class Viewer:
 
     def close(self):
         self.worker.close()
+        self.crowding.feed.close()
         if self.sentiment_feed:
             self.sentiment_feed.stop.set()
         self.window.destroy()

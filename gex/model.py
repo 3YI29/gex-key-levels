@@ -107,10 +107,36 @@ class ChainSnapshot:
     expected: Counter = field(default_factory=Counter)
     warnings: tuple[Message, ...] = ()
     change_pct: float | None = None
+    activity: dict[tuple[date, str], tuple[int | None, int | None]] = field(default_factory=dict)
 
     def __post_init__(self):
         if number(self.spot) is None or self.spot <= 0:
             raise LocalizedError("error.price")
+
+    def add_activity(self, expiry, side, open_interest, volume):
+        key = (expiry, side)
+        totals = list(self.activity.get(key, (None, None)))
+        for index, raw in enumerate((open_interest, volume)):
+            value = number(raw)
+            if value is not None and value >= 0 and value.is_integer():
+                totals[index] = (totals[index] or 0) + int(value)
+        self.activity[key] = tuple(totals)
+
+
+def put_call_activity(snapshot, expiry=None):
+    """Put/call totals use reported sizes, independent of gamma coverage."""
+    rows = defaultdict(list)
+    for (date_, side), (oi, volume) in snapshot.activity.items():
+        if expiry is None or date_ == expiry:
+            rows[side].append((oi, volume))
+
+    def ratio(column):
+        calls = [row[column] for row in rows["C"] if row[column] is not None]
+        puts = [row[column] for row in rows["P"] if row[column] is not None]
+        denominator = sum(calls)
+        return sum(puts) / denominator if puts and denominator > 0 else None
+
+    return {"oi": ratio(0), "volume": ratio(1)}
 
 
 @dataclass(frozen=True)
