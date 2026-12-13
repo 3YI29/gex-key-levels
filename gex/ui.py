@@ -18,8 +18,8 @@ from .i18n import LOCALES, Translator, error_message
 from .monitor import Monitor
 from .providers import PROVIDER_LABELS
 from .sentiment import INDICATORS, SentimentFeed
-from .update_view import UpdatePanel
 from .vix import VixFeed
+from .autotrade import AutoTrader, TradeEvent
 from .worker import QuoteWorker
 
 
@@ -114,13 +114,15 @@ class Viewer:
         self.sentiment_popup = None
         self.sentiment_body = None
         self.crowding = CrowdingPanel(self)
-        self.updates = UpdatePanel(self)
         options = self.config["sentiment"]
         self.sentiment_feed = SentimentFeed(options, settings.data_dir / "cnn-cache.json") if options["enabled"] and not disable_cnn else None
         if not self.sentiment_feed:
             self.sentiment_state = "cnn.disabled"
         self.vix_curve, self.vix_state = None, "vix.loading"
         self.vix_popup = None
+        self.trader = None
+        self.trader_all = None
+        self.start_trader()
         vix = self.config["vix"]
         self.vix_feed = VixFeed(vix) if vix["enabled"] and not disable_cnn else None
         self.worker = QuoteWorker()
@@ -149,8 +151,6 @@ class Viewer:
         if self.vix_feed:
             self.vix_feed.thread.start()
         self.tick()
-        if self.provider != "demo":
-            window.after_idle(self.updates.start_check)
         self.auto_job = window.after(int(self.settings.refresh_seconds(self.provider) * 1000), self.auto_poll)
 
     def label(self, parent, text="", size=10, fg=None, bg=None, bold=False, **options):
@@ -196,11 +196,14 @@ class Viewer:
         self.button(top, self.t("theme." + self.colors.other().name), self.toggle_theme).pack(side="right", padx=7)
         self.export_button = self.button(top, self.t("ui.export"), self.export_board)
         self.export_button.pack(side="right", padx=(0, 4))
-        self.updates.build(top)
         self.alerts_button = self.button(commands, self.alerts_caption(), self.open_alerts)
         self.alerts_button.pack(side="left")
         tooltip(self.alerts_button, self.t("alert.empty"), self.font, self.colors)
         self.vix_button = None
+        self.trade_button = self.button(commands, self.trade_caption(), self.toggle_trader)
+        if self.trader:
+            self.trade_button.pack(side="left", padx=(6, 0))
+            tooltip(self.trade_button, self.t("trade.hint"), self.font, self.colors)
         if self.vix_feed:
             self.vix_button = self.button(commands, self.vix_caption(), self.open_vix)
             self.vix_button.pack(side="left", padx=(6, 0))
@@ -343,6 +346,57 @@ class Viewer:
         self.sentiment_bar.bind("<Configure>", lambda _event: self.paint_sentiment())
         for widget in (card, title, self.sentiment_text, self.sentiment_cache_badge, self.sentiment_bar):
             widget.bind("<Button-1>", lambda _event: self.open_sentiment())
+
+    def start_trader(self):
+        options = self.config["autotrade"]
+        if self.trader or not options["enabled"] or self.provider != "public":
+            return
+        try:
+            from .providers import make_provider
+            source = make_provider("public", self.config | {"_runtime_data_dir": self.settings.data_dir})
+        except Exception:
+            logging.exception("Auto-trader could not open a Public.com connection")
+            return
+        self.trader = AutoTrader(options, self.config["alerts"], source, self.settings.data_dir,
+                                 watchlist=self.config["watchlist"])
+        self.trader.thread.start()
+        # Dry-run comparison: trade every strong GEX pick, logged only (ledger column "variant" = all).
+        self.trader_all = AutoTrader(options, self.config["alerts"], source, self.settings.data_dir,
+                                     variant="all", force_dry=True, quiet=True)
+        self.trader_all.thread.start()
+
+    def trade_caption(self):
+        if not self.trader:
+            return self.t("trade.off")
+        if self.trader.paused:
+            return self.t("trade.paused")
+        return self.t("trade.live" if self.config["autotrade"]["live"] else "trade.dry")
+
+    def toggle_trader(self):
+        if not self.trader:
+            return
+        self.trader.paused = self.trader_all.paused = not self.trader.paused
+        self.trade_button.configure(text=self.trade_caption(),
+                                    fg=self.colors.muted if self.trader.paused else self.colors.text)
+
+    def trade_words(self, event):
+        d = event.detail
+        side = self.t("trade.call" if event.direction == "up" else "trade.put")
+        title = self.t(f"trade.{event.kind}", side=side)
+        stamp = event.at.astimezone(self.zone)
+        parts = []
+        if d.get("contract"):
+            parts.append(self.t("trade.contract", quantity=d.get("quantity", ""), contract=d["contract"],
+                                price=f"{d.get('price', 0):.2f}"))
+        if d.get("stop") is not None:
+            parts.append(self.t("trade.stop_at", stop=f"{d['stop']:.2f}", locked=f"{d.get('locked', 0):+g}"))
+        if d.get("gain") is not None:
+            parts.append(self.t("trade.gain", gain=f"{d['gain']:+.1f}"))
+        if d.get("reason"):
+            parts.append(str(d["reason"]))
+        if d.get("lean") is not None:
+            parts.append(self.t("trade.lean", lean=f"{d['lean']:+.2f}"))
+        return f"{stamp:%m-%d %H:%M}  {event.symbol} · {title}", " · ".join(parts)
 
     def vix_tone(self, curve):
         return {"vix.up": self.colors.up_text, "vix.flat": self.colors.gold, "vix.down": self.colors.down_text}[curve.shape]
@@ -737,7 +791,6 @@ class Viewer:
         self.paint_panel()
         self.paint_sentiment()
         self.paint_vix()
-        self.updates.render_dialog()
         if self.sentiment_popup and self.sentiment_popup.winfo_exists():
             self.sentiment_popup.title(self.t("cnn.title"))
             self.sentiment_popup.configure(bg=self.colors.panel)
@@ -759,6 +812,12 @@ class Viewer:
         self.provider = provider
         self.chosen_provider.set(self.t(PROVIDER_LABELS[provider]))
         self.config["provider"] = provider
+        if provider == "public" and not self.trader:
+            self.start_trader()
+            if self.trader and not self.trade_button.winfo_manager():
+                self.trade_button.pack(side="left", padx=(6, 0), after=self.alerts_button)
+        if self.trader:
+            self.trade_button.configure(text=self.trade_caption())
         self.cards.clear()
         self.errors.clear()
         self.images.clear()
@@ -809,8 +868,6 @@ class Viewer:
         self.persist()
 
     def request(self, symbols=None, *, manual=False):
-        if self.updates.installing or self.updates.installed:
-            return
         options = self.config | {"_runtime_data_dir": self.settings.data_dir}
         self.generation = self.worker.submit(self.provider, options,
                                              symbols if symbols is not None else self.config["watchlist"],
@@ -884,6 +941,8 @@ class Viewer:
         return self.t("ui.alerts_count", count=self.unseen_alerts) if self.unseen_alerts else self.t("ui.alerts")
 
     def alert_words(self, alert):
+        if isinstance(alert, TradeEvent):
+            return self.trade_words(alert)
         title = self.t(f"alert.{alert.direction}")
         reason = self.t(f"alert.{alert.rule}", level=board.display_level(alert.level))
         reason += " " + self.t(f"alert.bias_{alert.bias}")
@@ -919,6 +978,18 @@ class Viewer:
         if options["popup"]:
             for alert in fresh:
                 self.show_toast(alert)
+
+    def show_trades(self, events):
+        self.alerts[:0] = events[::-1]
+        del self.alerts[200:]
+        self.unseen_alerts += len(events)
+        self.alerts_button.configure(text=self.alerts_caption())
+        if self.alert_popup and self.alert_popup.winfo_exists():
+            self.fill_alerts()
+        if self.config["alerts"]["sound"]:
+            self.window.bell()
+        for event in events:
+            self.show_toast(event)
 
     def write_candidates(self):
         """Append every scored setup (sent or skipped) to alert-candidates.log for calibration."""
@@ -1029,6 +1100,9 @@ class Viewer:
                     self.run_monitor()
                 except (TclError, KeyError, TypeError, ValueError):
                     logging.exception("Watchlist monitor failed")  # never stop the refresh loop
+                if self.trader and self.provider == "public":
+                    self.trader.submit(self.cards)
+                    self.trader_all.submit(self.cards)
             elif event == "ready":
                 if self.selected in self.errors:
                     self.set_status(self.errors[self.selected], self.colors.down_text)
@@ -1059,6 +1133,15 @@ class Viewer:
                 self.paint_sentiment()
                 if self.sentiment_popup and self.sentiment_popup.winfo_exists():
                     self.draw_sentiment_detail()
+        if self.trader:
+            events = []
+            while True:
+                try:
+                    events.append(self.trader.messages.get_nowait())
+                except Empty:
+                    break
+            if events:
+                self.show_trades(events)
         if self.vix_feed:
             changed = False
             while True:
@@ -1070,7 +1153,6 @@ class Viewer:
             if changed:
                 self.paint_vix()
         self.crowding.tick()
-        self.updates.tick()
         self.window.after(250, self.tick)
 
     def paint_sentiment(self):
@@ -1149,13 +1231,13 @@ class Viewer:
             self.label(body, f"{self.t(self.sentiment_state)} · {timestamp:%m-%d %H:%M} {tz_label}", 8, fg=self.colors.muted).pack(fill="x", pady=(7, 0))
 
     def close(self):
-        if self.updates.installing:
-            self.updates.open_dialog()
-            return
         self.worker.close()
         self.crowding.feed.close()
         if self.sentiment_feed:
             self.sentiment_feed.stop.set()
         if self.vix_feed:
             self.vix_feed.stop.set()
+        if self.trader:
+            self.trader.stop.set()
+            self.trader_all.stop.set()
         self.window.destroy()

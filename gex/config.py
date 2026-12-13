@@ -78,6 +78,14 @@ class Settings:
                  (values["sentiment"], "refresh_minutes", 10, 15),
                  (values["snapshots"], "keep_days", 1, 365),
                  (values["vix"], "refresh_seconds", 15, 3600),
+                 (values["autotrade"], "quantity", 1, 100),
+                 (values["autotrade"], "max_premium", .05, 100),
+                 (values["autotrade"], "max_trades_per_day", 0, 50),
+                 (values["autotrade"], "strong_lean", 0, 1),
+                 (values["autotrade"], "stop_loss_pct", 1, 100),
+                 (values["autotrade"], "trail_step", 0, 100),
+                 (values["autotrade"], "fill_seconds", 3, 120),
+                 (values["autotrade"], "buy_attempts", 1, 10),
                  (values["alerts"], "buffer_pct", 0, 5),
                  (values["alerts"], "min_wall_share", 0, 1),
                  (values["alerts"], "bias_threshold", 0, 1),
@@ -99,9 +107,19 @@ class Settings:
             if isinstance(number, bool) or not isinstance(number, (int, float)) or not low <= number <= high:
                 raise LocalizedError("error.config_range", key=key, low=low, high=high)
         for group, key in [(values["yahoo"], "max_expirations"), (values["public"], "max_expirations"),
-                           (values["public"], "token_validity_minutes"), (values["snapshots"], "keep_days")]:
+                           (values["public"], "token_validity_minutes"), (values["snapshots"], "keep_days"), (values["autotrade"], "quantity"), (values["autotrade"], "max_trades_per_day"), (values["autotrade"], "buy_attempts")]:
             if not isinstance(group[key], int):
                 raise LocalizedError("error.config_int", key=key)
+        trade = values["autotrade"]
+        times = [trade[key] for key in ("session_start", "session_end", "blackout_start", "blackout_end", "entry_start", "entry_end")]
+        ladder = trade["stop_ladder"]
+        if not isinstance(ladder, list) or not all(
+                isinstance(rung, list) and len(rung) == 2 and all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in rung)
+                for rung in ladder):
+            raise LocalizedError("error.config_group", key="autotrade")
+        if trade["trigger"] not in ("cross", "zone") or not all(
+                isinstance(text, str) and re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", text) for text in times):
+            raise LocalizedError("error.config_group", key="autotrade")
         triggers = values["alerts"]["triggers"]
         known = {"dip_buy", "rip_sell", "flip_up", "flip_down", "call_break", "put_break"}
         market = values["alerts"]["market_symbols"]
@@ -113,7 +131,7 @@ class Settings:
                 raise LocalizedError("error.config_group", key="public")
         for group, key in [(values, "auto_refresh"), (values["yahoo"], "allow_network"),
                            (values["public"], "use_public_gamma"), (values["sentiment"], "enabled"),
-                           (values["snapshots"], "enabled"), (values["vix"], "enabled"), (values["alerts"], "enabled"), (values["alerts"], "popup"), (values["alerts"], "sound"),
+                           (values["snapshots"], "enabled"), (values["vix"], "enabled"), (values["autotrade"], "enabled"), (values["autotrade"], "live"), (values["autotrade"], "use_blackout"), (values["autotrade"], "allow_0dte"), (values["autotrade"], "index_exit"), (values["autotrade"], "one_per_symbol"), (values["alerts"], "enabled"), (values["alerts"], "popup"), (values["alerts"], "sound"),
                            (values["alerts"], "counter_bias")]:
             if not isinstance(group[key], bool):
                 raise LocalizedError("error.config_bool", key=key)

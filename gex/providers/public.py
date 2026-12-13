@@ -185,6 +185,64 @@ class PublicProvider(OptionChainProvider):
             return found[0], found[1], "quote.public_stale", None
         raise ProviderError("error.public_price")
 
+    # -- minute bars, option quotes and orders (used by the auto-trader) ------------------------------
+
+    def minute_bars(self, ticker):
+        """Today's one-minute bars, premarket included, as (time, open, high, low, close, volume)."""
+        payload = self._call("GET", f"/userapigateway/historicdata/EQUITY/{ticker}/DAY/ONE_MINUTE")
+        rows = []
+        for part in ("preMarket", "regularMarket"):
+            for bar in (payload.get(part) or {}).get("bars") or ():
+                values = [number(bar.get(key)) for key in ("open", "high", "low", "close")]
+                if None in values:
+                    continue
+                rows.append((datetime.fromisoformat(bar["timestamp"]).astimezone(NY), *values,
+                             number(bar.get("volume")) or 0.0))
+        return rows
+
+    def option_minute_bars(self, contract):
+        """Today's one-minute bars of one option contract, as (time, open, high, low, close, volume)."""
+        payload = self._call("GET", f"/userapigateway/historicdata/OPTION/{contract}/DAY/ONE_MINUTE")
+        rows = []
+        for bar in (payload.get("regularMarket") or {}).get("bars") or ():
+            values = [number(bar.get(key)) for key in ("open", "high", "low", "close")]
+            if None not in values:
+                rows.append((datetime.fromisoformat(bar["timestamp"]).astimezone(NY), *values,
+                             number(bar.get("volume")) or 0.0))
+        return rows
+
+    def option_quotes(self, ticker, expiry):
+        """Every standard contract of one expiry with its bid and ask."""
+        chain = self._chain(ticker, expiry)
+        rows = []
+        for side, items in (("C", chain.get("calls") or ()), ("P", chain.get("puts") or ())):
+            for row in items:
+                symbol = (row.get("instrument") or {}).get("symbol")
+                if not self._standard(symbol, ticker):
+                    continue
+                strike = number((row.get("optionDetails") or {}).get("strikePrice"))
+                if strike is None and symbol and (match := OSI.match(symbol.upper())):
+                    strike = int(match["strike"]) / 1000
+                rows.append({"symbol": symbol, "side": side, "strike": strike, "expiry": expiry,
+                             "bid": number(row.get("bid")), "ask": number(row.get("ask"))})
+        return rows
+
+    def trading_call(self, method, path, body=None):
+        """A trading request; returns (status code, parsed JSON or text). Never retried with new ids."""
+        url = f"/userapigateway/trading/{self._account()}{path}"
+        with self._lock:
+            self._authorize()
+            response = self._send(method, url, body)
+            if response.status_code in (401, 403):
+                self.token = None
+                self._authorize()
+                response = self._send(method, url, body)
+        try:
+            payload = response.json()
+        except ValueError:
+            payload = getattr(response, "text", "")
+        return response.status_code, payload
+
     def _fallback(self, ticker, now):
         cached = self.fallbacks.get(ticker)
         if cached and monotonic() - cached[0] < FALLBACK_SECONDS:

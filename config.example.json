@@ -47,6 +47,30 @@
     "timeout_seconds": 5,
     "refresh_minutes": 12
   },
+  "autotrade": {
+    "enabled": true,
+    "live": false,
+    "quantity": 1,
+    "max_premium": 1.0,
+    "max_trades_per_day": 0,
+    "one_per_symbol": true,
+    "strong_lean": 0.5,
+    "trigger": "cross",
+    "entry_start": "09:40",
+    "entry_end": "12:00",
+    "session_start": "09:00",
+    "session_end": "16:00",
+    "use_blackout": false,
+    "blackout_start": "12:00",
+    "blackout_end": "15:30",
+    "stop_loss_pct": 15,
+    "stop_ladder": [[10, 0], [15, 5], [20, 10]],
+    "trail_step": 5,
+    "index_exit": false,
+    "allow_0dte": true,
+    "fill_seconds": 15,
+    "buy_attempts": 3
+  },
   "vix": {
     "enabled": true,
     "refresh_seconds": 60

@@ -12,10 +12,6 @@
 2. 激活并安装依赖。在 Windows 命令提示符运行 `.venv\Scripts\activate.bat`，在 macOS 或 Linux 运行 `source .venv/bin/activate`，再运行 `python -m pip install -r requirements.txt`。
 3. 运行 `python -m gex`。使用 `python -m gex --provider demo` 可离线查看带标记的模拟行情。加 `--no-cnn` 可关闭情绪请求。
 
-## 应用内更新
-
-顶部「检查更新」会在后台查询 GitHub，并按系统和架构匹配下载包。可查看发布说明、下载更新或跳过当前版本。Windows 解压版和已安装的 Mac `.app` 会在验证 SHA-256 与 ZIP 后替换程序文件并保留上一版备份。更新完成后关闭并重启看板。用户配置和缓存保留。无法自动写入时会打开已验证下载的目录，供手动安装。
-
 手动点「刷新选中」可清除 Yahoo 的本地 60 秒限流等待，正常请求间隔继续生效。
 
 ## 看板图解
@@ -42,6 +38,10 @@ Public.com 模式默认每 60 秒刷新一次（`public.refresh_seconds`），�
 ### 期权链快照（用于回放）
 
 使用 Public.com 等实时数据源时，每次刷新都会把每只标的的期权链（价格、各行权价 Gamma 与未平仓量）在交易时段（美东 9:30–16:00）压缩保存到数据目录的 `snapshots/日期/代码.jsonl.gz`，保留 `snapshots.keep_days` 天（默认 14 天），以便之后用真实的盘中数据回放并调整提醒算法。实时接口无法查询历史期权链，所以只能从开启当天起积累。设置 `snapshots.enabled` 为 `false` 可关闭。运行 `python -m gex.replay`（或指定日期，如 `python -m gex.replay 2026-12-14`）即可用保存的数据回放提醒，`--set min_score=70` 可临时调整参数，结果会列出每个候选触发及其 30/60 分钟后的涨跌。
+
+### 自动交易（默认模拟）
+
+仅在 Public.com 模式下运行。每次刷新后选出 GEX 最强多头（或空头）的标的（方向一致且 Gamma 倾向至少 `strong_lean`），用 1 分钟 K 线计算 50 指标集成指数，指数的 WMA 上穿（或下穿）信号线时，买入最近到期、卖价不超过 `max_premium`（默认 1 美元）的看涨（或看跌）期权。新开仓只在 9:40–12:00（纽约时间）。买单 15 秒未成交则撤单重报，卖价超过上限时换下一个行权价，最多 3 次。成交后立即挂成本下方 15% 的止损单；盈利 10% 移到成本价，15% 移到 +5%，20% 移到 +10%，之后每 5% 跟踪上移。同一标的同时只持一笔。另有一个只记录、不下单的对比版本，交易所有达到门槛的标的。所有交易写入数据目录的 `autotrade-trades.csv`（含盈亏和 `variant` 列）与 `autotrade.log`；收盘后保存自选股和所交易合约的 1 分钟 K 线。默认 `autotrade.live` 为 `false`，只记录不下单；改为 `true` 才会用 Public.com 账户实盘下单。
 
 ### VIX 期限结构
 
@@ -77,10 +77,6 @@ Python 3.11 or later with Tcl/Tk is required. On Windows, double-click `start.ba
 2. Activate it with `.venv\Scripts\activate.bat` in Windows Command Prompt or `source .venv/bin/activate` on macOS or Linux. Run `python -m pip install -r requirements.txt`.
 3. Start the dashboard with `python -m gex`. Use `python -m gex --provider demo --no-cnn` for labeled synthetic data without network access.
 
-### In-app updates
-
-**Check for updates** queries GitHub in the background and matches the package to your platform. The updater verifies the SHA-256 and ZIP integrity before updating an extracted Windows release or installed Mac app, then retains a backup and prompts for a restart. Local preferences and caches are preserved. If the install directory cannot be updated, the app opens the verified download folder for manual installation.
-
 **Refresh selected** clears Yahoo's local 60-second rate-limit cooldown while preserving request pacing.
 
 ### Dashboard guide
@@ -107,6 +103,10 @@ After every refresh, a monitor checks every watchlist symbol without any request
 ### Option chain snapshots (for replays)
 
 With a live source such as Public.com, every refresh from 9:30 AM to 4:00 PM New York time saves each symbol's chain (price, gamma and open interest per strike) compressed to `snapshots/DATE/SYMBOL.jsonl.gz` in the data folder, kept for `snapshots.keep_days` days (14 by default). Live APIs can't return past chains, so this builds the intraday history needed to replay a day and tune the alerts. Set `snapshots.enabled` to `false` to turn it off. Run `python -m gex.replay` (or give dates, such as `python -m gex.replay 2026-12-14`) to replay the saved days through the alert monitor; `--set min_score=70` tries other settings, and every candidate setup is listed with its move 30 and 60 minutes later.
+
+### Auto-trading (dry run by default)
+
+Runs only in Public.com mode. After each refresh it picks the strongest GEX bull (or bear): bias agrees and the gamma lean is at least `strong_lean`. On 1-minute bars it computes the 50-indicator ensemble index; when the index WMA crosses its signal line in that direction, it buys the nearest-expiry call (or put) whose ask is at or under `max_premium` (default $1). New entries only from 9:40 to 12:00 New York time. An unfilled buy is cancelled after 15 seconds and re-quoted, moving to the next strike if the ask is over the cap, up to 3 tries. Each fill gets a stop order 15% under cost; at +10% it moves to cost, at +15% to +5%, at +20% to +10%, then it trails in 5% steps. One open position per stock. A second, log-only variant trades every stock past the bar for comparison. Every trade goes to `autotrade-trades.csv` (with P&L and a `variant` column) and `autotrade.log` in the data folder, and the day's 1-minute bars for the watchlist and traded contracts are saved after the close. `autotrade.live` is `false` by default, so nothing is sent; set it to `true` to place real orders through your Public.com account.
 
 ### VIX term structure
 
